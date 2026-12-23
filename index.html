@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>打地鼠大作战</title>
@@ -41,7 +41,9 @@
         --font-body: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-      html, body { margin: 0; padding: 0; }
+      /* pan-y only (no pinch-zoom): rapid taps can never double-tap/pinch zoom the page,
+         while vertical scrolling in overlays still works */
+      html, body { margin: 0; padding: 0; touch-action: pan-y; -webkit-text-size-adjust: 100%; }
       body {
         font-family: var(--font-body);
         font-weight: 700;
@@ -1053,7 +1055,7 @@
         position: fixed; inset: 0; z-index: 44;
         background: var(--page-bg);
         overflow: hidden;
-        touch-action: manipulation;
+        touch-action: pan-y;
         overscroll-behavior: contain;
         justify-content: flex-start;
         padding: calc(12px + env(safe-area-inset-top, 0px)) 18px
@@ -2705,6 +2707,23 @@
     <script>
     (function () {
       "use strict";
+      /* ---- no page zoom, ever: fast tapping must only whack moles ----
+         iOS/WeChat pinch fires gesturestart; two-finger taps fire multi-touch.
+         Mole hits listen to pointerdown (fires before touchstart), so blocking
+         these never eats a hit; single-finger taps/scrolls are untouched. */
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
+        document.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
+      });
+      ["touchstart", "touchmove"].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+          if (e.touches && e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+      });
+      document.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener("wheel", function (e) {
+        if (e.ctrlKey) e.preventDefault(); // trackpad pinch-zoom on desktop
+      }, { passive: false });
+
       var $ = function (id) { return document.getElementById(id); };
       var wrap = $("fieldWrap"), grid = $("grid"), fx = $("fx"), hammer = $("hammer");
       var scoreVal = $("scoreVal"), scorePill = $("scorePill");
