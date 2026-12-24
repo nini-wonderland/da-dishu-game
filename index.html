@@ -37,6 +37,7 @@
           radial-gradient(2px 2px at 96% 55%, rgba(255,255,255,.35) 50%, transparent 51%),
           radial-gradient(1.5px 1.5px at 3% 70%, rgba(255,255,255,.35) 50%, transparent 51%);
         --pit-a: #07031c; --pit-b: #150d38; --pit-c: #2b1f63;
+        --prog-a: #6a4ae0; --prog-b: #b18cff;
         --font-display: "Luckiest Guy", "PingFang SC", "Microsoft YaHei", sans-serif;
         --font-body: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       }
@@ -195,6 +196,15 @@
           radial-gradient(4px 4px at 92% 10%, rgba(255,143,60,.95) 50%, transparent 51%),
           radial-gradient(4px 4px at 55% 6%, rgba(255,255,255,.85) 50%, transparent 51%);
       }
+      /* score-progress fill follows the scene theme */
+      body[data-scene="grass"] { --prog-a: #2e9e4f; --prog-b: #75f94c; }
+      body[data-scene="candy"] { --prog-a: #e84393; --prog-b: #ff8fb5; }
+      body[data-scene="starry"] { --prog-a: #3d5af1; --prog-b: #8fd0fb; }
+      body[data-scene="cake"] { --prog-a: #ff5c8a; --prog-b: #ffb3d9; }
+      body[data-scene="castle"] { --prog-a: #7a5af8; --prog-b: #c9d4ff; }
+      body[data-scene="alps"] { --prog-a: #2e9be6; --prog-b: #a9dcf5; }
+      body[data-scene="berry"] { --prog-a: #e8435f; --prog-b: #ff8fa3; }
+      body[data-scene="zoo"] { --prog-a: #e8860b; --prog-b: #ffdd46; }
       .scene-decor {
         position: absolute; inset: 0; z-index: 1;
         pointer-events: none; overflow: hidden;
@@ -330,6 +340,50 @@
         animation: turboStripes .35s linear infinite;
       }
       @keyframes turboStripes { to { background-position: 32px 0; } }
+      /* ---------- score progress: themed fill, three star markers ----------
+         Full bar = the ★★★ score; the stars sit at the ★ / ★★ / ★★★
+         thresholds and light up gold as the score reaches each one. */
+      .score-prog { display: none; position: relative; height: 30px; margin: 0 14px; }
+      body.in-game .score-prog:not([hidden]) { display: block; }
+      .score-prog-track {
+        position: absolute; left: 0; right: 0; top: 50%;
+        transform: translateY(-50%); height: 16px;
+        border: 3px solid var(--ink); border-radius: 999px;
+        background: var(--panel); box-shadow: 3px 3px 0 var(--ink);
+        overflow: hidden;
+      }
+      .score-prog-fill {
+        height: 100%; width: 0%; border-radius: 999px;
+        background:
+          repeating-linear-gradient(115deg, rgba(255,255,255,.22) 0 10px, rgba(255,255,255,0) 10px 20px),
+          linear-gradient(90deg, var(--prog-a), var(--prog-b));
+        transition: width .18s ease-out;
+      }
+      .star-mark {
+        position: absolute; top: 50%; z-index: 2;
+        width: 27px; height: 27px; display: grid; place-items: center;
+        transform: translate(-50%, -50%);
+        border: 2.5px solid var(--ink); border-radius: 50%;
+        background: #e7e2f5; color: #b9b3d9;
+        font-size: 16px; line-height: 1; user-select: none;
+        box-shadow: 2px 2px 0 var(--ink);
+        transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+      }
+      .star-mark.on {
+        background: radial-gradient(circle at 38% 32%, #ffe97a, var(--gold) 72%);
+        color: #fff; -webkit-text-stroke: 1.2px var(--ink); paint-order: stroke fill;
+        box-shadow: 2px 2px 0 var(--ink), 0 0 12px 2px rgba(255,196,0,.85);
+        animation: starLight .45s cubic-bezier(.2, 1.6, .4, 1);
+      }
+      @keyframes starLight {
+        0% { transform: translate(-50%, -50%) scale(1); }
+        45% { transform: translate(-50%, -50%) scale(1.55) rotate(14deg); }
+        100% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .star-mark.on { animation: none; }
+        .score-prog-fill { transition: none; }
+      }
       .mini-chip {
         flex: none; display: inline-flex; align-items: center; gap: 6px;
         background: #fff; color: var(--ink);
@@ -2619,19 +2673,43 @@
       @keyframes badgeBob { from { margin-top: 0; } to { margin-top: -4px; } }
       @media (prefers-reduced-motion: reduce) { .festival-badge { animation: none; } }
 
-      /* ---------- cold standards list (pre-start + settlement) ---------- */
-      .pre-row { justify-content: space-between; padding: 5px 2px; }
+      /* ---------- standards list (pre-start + settlement) ----------
+         Star scores on top (★ / ★★ / ★★★ all listed), then the three
+         pass conditions as check rows, then 躲避炸弹 on its own row
+         governing the third star. */
+      .std-stars {
+        display: flex; justify-content: space-between; align-items: baseline;
+        gap: 8px; padding: 4px 2px 8px; white-space: nowrap;
+        border-bottom: 1.5px dashed #e3ddff; font-size: 15px; font-weight: 700;
+      }
+      .std-stars i { font-style: normal; color: #e8860b; letter-spacing: 1px; }
+      .std-stars b { font-family: var(--font-display); font-size: 17.5px; letter-spacing: .5px; }
+      .std-stars .dim { opacity: .42; }
+      .std-head {
+        font-size: 13px; font-weight: 800; letter-spacing: 2px;
+        color: #6b6590; padding: 8px 2px 2px;
+      }
+      .std-check {
+        flex: none; width: 22px; height: 22px; display: grid; place-items: center;
+        border: 2.5px solid var(--ink); border-radius: 7px;
+        background: #e7f9e3; color: #1d7a2e;
+        font-size: 14px; font-weight: 900; line-height: 1;
+      }
+      .std-check.bad { background: #ffe3df; color: #c81e12; }
+      .std-lab { flex: 1 1 auto; min-width: 0; font-weight: 700; }
+      .std-val { flex: none; font-family: var(--font-display); letter-spacing: .5px; white-space: nowrap; }
+      .std-val .std-3star { color: #e8860b; letter-spacing: 1px; }
+      .pre-row { padding: 5px 2px; }
       .pre-row + .pre-row { border-top: 1.5px dashed #e3ddff; }
-      .pre-row .pre-lab { font-weight: 700; }
-      .pre-row .pre-val { font-family: var(--font-display); letter-spacing: .5px; white-space: nowrap; }
-      .pass-check { width: min(440px, 100%); padding: 8px 14px; gap: 0; border-radius: 18px; }
-      .pc-row { padding: 5px 4px; border-radius: 0; }
+      .pass-check { width: min(440px, 100%); padding: 8px 14px; gap: 0; border-radius: 18px; font-size: 16px; }
+      .pc-row { padding: 5px 2px; border-radius: 0; }
       .pc-row + .pc-row { border-top: 1.5px dashed #e3ddff; }
       .pc-row.bad { background: transparent; }
-      .pc-row .pc-val { font-family: var(--font-display); letter-spacing: .5px; }
-      .pc-row.ok .pc-val { color: #1d7a2e; }
-      .pc-row.bad .pc-val { color: #c81e12; }
-      .pc-row.dim .pc-val { color: #8a86a8; }
+      .pc-row.ok .std-val { color: #1d7a2e; }
+      .pc-row.bad .std-val { color: #c81e12; }
+      .pc-row.dim .std-val { color: #8a86a8; }
+      .pc-row.dim .std-val .std-3star { color: #c9c3e3; }
+      .task-card .tc-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
       /* ---------- settlement: one tidy column, uniform widths ---------- */
       #endOverlay { gap: 10px; padding: 18px 16px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
@@ -2724,6 +2802,13 @@
 
       <div class="time-row">
         <div class="time-track" id="timeTrack" role="progressbar" aria-label="剩余时间" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30"><div class="time-fill" id="timeFill"></div></div>
+      </div>
+
+      <div class="score-prog" id="scoreProg" role="progressbar" aria-label="分数进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <div class="score-prog-track"><div class="score-prog-fill" id="scoreProgFill"></div></div>
+        <span class="star-mark" id="starMark1" aria-hidden="true">★</span>
+        <span class="star-mark" id="starMark2" aria-hidden="true">★</span>
+        <span class="star-mark" id="starMark3" aria-hidden="true">★</span>
       </div>
 
       <div class="task-cards">
@@ -3130,6 +3215,9 @@
       var wrap = $("fieldWrap"), grid = $("grid"), fx = $("fx"), hammer = $("hammer");
       var scoreVal = $("scoreVal"), scorePill = $("scorePill");
       var timeTrack = $("timeTrack"), timeFill = $("timeFill"), turboGlow = $("turboGlow");
+      var scoreProg = $("scoreProg"), scoreProgFill = $("scoreProgFill");
+      var starMarks = [$("starMark1"), $("starMark2"), $("starMark3")];
+      var lastProgKey = "";
       var heartsEl = $("hearts"), shieldIco = $("shieldIco"), doubleIco = $("doubleIco");
       var infoToast = $("infoToast");
       var flashEl = $("flash");
@@ -4759,8 +4847,30 @@
 
       /* ---------------- HUD ---------------- */
       function mult() { return Math.min(3, 1 + Math.floor(Math.max(0, combo - 1) / 9)); } // x2 at 10 combo, x3 at 19
+      // score progress bar: fill grows with the score toward the ★★★
+      // score; each star marker lights when its threshold is reached
+      function updateScoreProg() {
+        if (gameMode !== "level") { scoreProg.hidden = true; return; }
+        scoreProg.hidden = false;
+        var cfg = stageCfg(stage);
+        var key = cfg.target + "/" + cfg.star2 + "/" + cfg.star3;
+        if (key !== lastProgKey) {
+          lastProgKey = key;
+          starMarks[0].style.left = (cfg.target / cfg.star3 * 100) + "%";
+          starMarks[1].style.left = (cfg.star2 / cfg.star3 * 100) + "%";
+          starMarks[2].style.left = "100%";
+          scoreProg.setAttribute("aria-valuemax", cfg.star3);
+        }
+        scoreProgFill.style.width =
+          Math.max(0, Math.min(100, score / cfg.star3 * 100)) + "%";
+        starMarks[0].classList.toggle("on", score >= cfg.target);
+        starMarks[1].classList.toggle("on", score >= cfg.star2);
+        starMarks[2].classList.toggle("on", score >= cfg.star3);
+        scoreProg.setAttribute("aria-valuenow", Math.min(score, cfg.star3));
+      }
       function updateHUD(pop) {
         scoreVal.textContent = score;
+        updateScoreProg();
         if (pop) {
           scorePill.classList.remove("pop");
           void scorePill.offsetWidth;
@@ -5440,9 +5550,23 @@
             def.need -= 1;
           }
         }
-        def.text = def.kind === "avoid" ? def.name
-          : def.kind === "miss" ? def.name + " ≤" + def.allowed
-          : def.name + " " + def.need;
+        // the full short sentence players read everywhere the task shows
+        // (pre-start card, in-game task card, settlement) — never a bare
+        // name + number they have to decode
+        if (id === "mouse") def.full = "敲小老鼠" + def.need + "次";
+        else if (id === "nobomb") def.full = "躲避全部炸弹";
+        else if (id === "last5") def.full = "最后5秒得" + def.need + "分";
+        else if (id === "gold") def.full = "敲中金光" + def.need + "次";
+        else if (id === "fake") def.full = "假角色全躲开";
+        else if (id === "obstacle") def.full = "打碎全部障碍物";
+        else if (id === "first10") def.full = "前10秒得" + def.need + "分";
+        else if (id === "nomiss") def.full = "漏敲不超过" + def.allowed + "个";
+        else if (id === "theme-cake") def.full = "收集草莓" + def.need + "个";
+        else if (id === "theme-alps") def.full = "敲碎雪球" + def.need + "个";
+        else if (id === "theme-berry") def.full = "摘红草莓" + def.need + "个";
+        else if (id === "theme-zoo") def.full = "敲兔子" + def.need + "次";
+        else def.full = def.name;
+        def.text = def.full;
         return def;
       }
       function challengePool() {
@@ -5544,7 +5668,7 @@
           taskCard.setAttribute("aria-label", "任务");
         } else {
           var d = challenge.def;
-          taskLabel.textContent = d.name;
+          taskLabel.textContent = d.full;
           if (challenge.done) {
             taskCard.classList.add("done"); filled = dots;
           } else if (challenge.failed) {
@@ -6637,44 +6761,55 @@
       }
       // pre-start reminder: the pass conditions on one card while she
       // holds the countdown sign, then it shrinks back to the task cards
-      function taskRowValue(def) {
-        if (!def) return "—";
-        if (def.kind === "avoid") return "";
-        if (def.kind === "miss") return "≤" + def.allowed;
-        return String(def.need);
+      function stdStarsHtml(cfg, on1, on2, on3) {
+        function one(stars, val, on) {
+          return '<span' + (on === false ? ' class="dim"' : "") +
+            "><i>" + stars + "</i> <b>" + val + "</b></span>";
+        }
+        return '<div class="std-stars">' +
+          one("★", cfg.target, on1) + one("★★", cfg.star2, on2) +
+          one("★★★", cfg.star3, on3) + "</div>";
+      }
+      function stdCheckRow(cls, ok, label, val) {
+        return '<div class="' + cls + (ok === null ? "" : ok ? " ok" : " bad") +
+          '"><span class="std-check' + (ok === false ? " bad" : "") + '">' +
+          (ok === false ? "✗" : "✓") + '</span><span class="std-lab">' +
+          label + "</span>" +
+          (val ? '<span class="std-val">' + val + "</span>" : "") + "</div>";
       }
       function renderPreCard() {
-        var rows;
+        var taskFull = challenge ? challenge.def.full : "—";
+        var html;
         if (gameMode === "level") {
           var cfg = stageCfg(stage);
           preTitle.textContent = dailyActive
             ? "📅 每日一关"
             : "🏁 " + stageLabel(stage);
-          rows = [
-            ["目标", String(cfg.target)],
-            ["★★", String(cfg.star2)],
-            ["★★★", String(cfg.star3)],
-            ["躲避炸弹", ""],
-            [challenge ? challenge.def.name : "任务",
-             taskRowValue(challenge ? challenge.def : null)]
-          ];
-          if (dailyActive) rows.push(["🌰", "x2"]);
+          // star scores on top, then the three pass conditions as check
+          // rows; 躲避炸弹 sits on its own row governing ★★★
+          html = stdStarsHtml(cfg) +
+            '<div class="std-head">过关条件</div>' +
+            stdCheckRow("pre-row", null, "达到" + cfg.target + "分", "") +
+            stdCheckRow("pre-row", null, "任务：" + taskFull, "") +
+            stdCheckRow("pre-row", null, "引爆少于三次", "") +
+            '<div class="pre-row"><span class="std-lab">躲避炸弹</span>' +
+            '<span class="std-val"><span class="std-3star">★★★</span></span></div>';
+          if (dailyActive) {
+            html += '<div class="pre-row"><span class="std-lab">🌰</span>' +
+              '<span class="std-val">x2</span></div>';
+          }
           if (rescueCountThisGame > 0) {
-            rows.push(["🧰", "x" + rescueCountThisGame]);
+            html += '<div class="pre-row"><span class="std-lab">🧰</span>' +
+              '<span class="std-val">x' + rescueCountThisGame + "</span></div>";
           }
         } else {
           preTitle.textContent = "🏁 经典30秒";
-          rows = [
-            ["最高", String(best)],
-            ["躲避炸弹", ""],
-            [challenge ? challenge.def.name : "任务",
-             (taskRowValue(challenge ? challenge.def : null) + " +150").trim()]
-          ];
+          html = '<div class="std-stars"><span>🏆 最高 <b>' + best +
+            "</b></span></div>" +
+            stdCheckRow("pre-row", null, "任务：" + taskFull, "+150分") +
+            '<div class="pre-row"><span class="std-lab">躲避炸弹</span></div>';
         }
-        preRows.innerHTML = rows.map(function (r) {
-          return '<div class="pre-row"><span class="pre-lab">' + r[0] +
-            '</span><span class="pre-val">' + r[1] + "</span></div>";
-        }).join("");
+        preRows.innerHTML = html;
         preCard.classList.remove("fly");
         preCard.style.transform = "";
         preCard.style.opacity = "";
@@ -6901,29 +7036,26 @@
           if (challenge) {
             var td = challenge.def;
             taskVal = td.kind === "avoid"
-              ? String(td.id === "nobomb" ? bombHits : fakeHitCount)
+              ? (td.id === "nobomb" ? bombHits : fakeHitCount) + "次"
               : td.kind === "miss" ? "漏 " + missCount + "/" + td.allowed
               : Math.min(challenge.prog, td.need) + "/" + td.need;
-            taskVal += taskOk ? " ✓" : " ✗";
           }
+          // same layout as the pre-start card: star scores on top, the
+          // three pass conditions as check rows with the actual result,
+          // then 躲避炸弹 on its own row governing ★★★
           passCheck.innerHTML =
-            '<div class="pc-row ' + (scoreOk ? "ok" : "bad") +
-              '"><span>目标</span><span class="pc-val">' + cfg.target +
-              (scoreOk ? " ✓" : " ✗") + "</span></div>" +
-            '<div class="pc-row ' + (score >= cfg.star2 ? "ok" : "dim") +
-              '"><span>★★</span><span class="pc-val">' + cfg.star2 +
-              (score >= cfg.star2 ? " ✓" : " —") + "</span></div>" +
-            '<div class="pc-row ' +
-              (score >= cfg.star3 && bombHits === 0 ? "ok" : "dim") +
-              '"><span>★★★</span><span class="pc-val">' + cfg.star3 +
-              (score >= cfg.star3 && bombHits === 0 ? " ✓" : " —") +
-              "</span></div>" +
-            '<div class="pc-row ' + (bombHits === 0 ? "ok" : "bad") +
-              '"><span>躲避炸弹</span><span class="pc-val">' + bombHits +
-              (bombHits === 0 ? " ✓" : " ✗") + "</span></div>" +
-            '<div class="pc-row ' + (taskOk ? "ok" : "bad") + '"><span>' +
-              (challenge ? challenge.def.name : "任务") +
-              '</span><span class="pc-val">' + taskVal + "</span></div>";
+            stdStarsHtml(cfg, scoreOk, score >= cfg.star2,
+              score >= cfg.star3 && bombHits === 0) +
+            '<div class="std-head">过关条件</div>' +
+            stdCheckRow("pc-row", scoreOk, "达到" + cfg.target + "分",
+              score + "分") +
+            stdCheckRow("pc-row", taskOk,
+              "任务：" + (challenge ? challenge.def.full : "—"), taskVal) +
+            stdCheckRow("pc-row", bombOk, "引爆少于三次", bombs + "次") +
+            '<div class="pc-row ' + (bombHits === 0 ? "ok" : "dim") +
+              '"><span class="std-lab">躲避炸弹</span>' +
+              '<span class="std-val"><span class="std-3star">★★★</span>' +
+              (bombHits === 0 ? " ✓" : "") + "</span></div>";
           stageStarsEl.hidden = false;
           stageStarsEl.innerHTML = [1, 2, 3].map(function (k) {
             return '<span class="' + (k <= stars ? "on" : "") + '">★</span>';
@@ -7967,7 +8099,7 @@
         unlockAudio(); sfx.click();
         if (gameMode === "level") {
           var cfg = stageCfg(stage);
-          showToast("目标 " + cfg.target + " · ★★ " + cfg.star2 +
+          showToast("★ " + cfg.target + " · ★★ " + cfg.star2 +
             " · ★★★ " + cfg.star3 + " · 躲避炸弹");
         } else {
           showToast("最高 " + best + " · 躲避炸弹");
