@@ -3115,12 +3115,6 @@
           </div>
           <div class="pass-check" id="passCheck" hidden aria-label="得分标准"></div>
           <div class="acorn-line" id="acornLine" hidden></div>
-          <div class="stats">
-            <div class="stat"><div class="n" id="statHits">0</div><div class="t">敲中</div></div>
-            <div class="stat"><div class="n" id="statCombo">0</div><div class="t">连击</div></div>
-            <div class="stat"><div class="n" id="statBombs">0</div><div class="t">炸弹</div></div>
-            <div class="stat"><div class="n" id="statStars">0</div><div class="t">星星</div></div>
-          </div>
           <div class="end-btns">
             <button class="big-btn" id="againBtn" type="button">再来一局</button>
             <button class="ghost-btn" id="stageSelectBtn" type="button" hidden>选关</button>
@@ -7241,9 +7235,8 @@
               : td.kind === "miss" ? "漏 " + missCount + "/" + td.allowed
               : Math.min(challenge.prog, td.need) + "/" + td.need;
           }
-          // same layout as the pre-start card: star scores on top, the
-          // three pass conditions as check rows with the actual result,
-          // then 躲避炸弹 on its own row governing ★★★
+          // star scores on top, then the three pass conditions as
+          // check rows with the actual result
           passCheck.innerHTML =
             stdStarsHtml(cfg, scoreOk, score >= cfg.star2,
               score >= cfg.star3 && bombHits === 0) +
@@ -7252,11 +7245,7 @@
               score + "分") +
             stdCheckRow("pc-row", taskOk,
               "任务：" + (challenge ? challenge.def.full : "—"), taskVal) +
-            stdCheckRow("pc-row", bombOk, "引爆少于三次", bombs + "次") +
-            '<div class="pc-row ' + (bombHits === 0 ? "ok" : "dim") +
-              '"><span class="std-lab">躲避炸弹</span>' +
-              '<span class="std-val"><span class="std-3star">★★★</span>' +
-              (bombHits === 0 ? " ✓" : "") + "</span></div>";
+            stdCheckRow("pc-row", bombOk, "引爆少于三次", bombs + "次");
           stageStarsEl.hidden = false;
           stageStarsEl.innerHTML = [1, 2, 3].map(function (k) {
             return '<span class="' + (k <= stars ? "on" : "") + '">★</span>';
@@ -7376,11 +7365,6 @@
         $("ratingLetter").textContent = score >= 9000 ? "S" : score >= 7000 ? "A" : score >= 5000 ? "B" : "C";
         $("finalScore").textContent = score;
         $("newRecord").hidden = !isRecord || score === 0;
-        $("statHits").textContent = hits;
-        $("statCombo").textContent = maxCombo;
-        $("statBombs").textContent = bombHits;
-        $("statStars").textContent =
-          gameMode === "level" ? stageStarsEarned : "—";
         history.unshift({ ts: Date.now(), score: score, bombs: bombs, hits: hits, maxCombo: maxCombo, tasks: tasksDone, stage: gameMode === "level" && !dailyActive ? stage : null, daily: dailyActive });
         history = history.slice(0, 50);
         try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
