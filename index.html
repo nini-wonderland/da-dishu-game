@@ -4020,10 +4020,12 @@
       })();
 
       /* ---------------- festival / solar-term blessing ----------------
-         On (and one day either side of) each of the 12 festivals, 平安夜
-         and the 23 solar terms except 清明， opening the game pops a
-         blessing poster with that day's sticker. Every time the game
-         is opened inside that window; tap to dismiss. */
+         Only on (and one day either side of) each of the 12 festivals,
+         平安夜 and the 23 solar terms except 清明 does opening the game
+         pop a blessing poster with that day's sticker — e.g. 元旦 only
+         Dec 31–Jan 2, never on Dec 27. Ordinary days: no poster, no
+         badge. Every time the game is opened inside that window;
+         tap to dismiss. */
       var BLESSINGS = {
         "fest-newyear": "元旦快乐！跨年啦，愿你新的一年好运爆棚、天天开心 🎆",
         "fest-spring": "新年快乐！愿你新的一年顺顺利利、笑口常开 🧧",
@@ -4089,29 +4091,14 @@
         });
         return best;
       }
-      /* home badge: only while a festival is near (5 days before to
-         2 days after); no festival, no badge. Tapping it reopens the
-         blessing poster with that festival's sticker. */
+      /* home badge: same window as the blessing poster — only on a
+         festival / solar-term day itself and one day either side
+         (e.g. 元旦 only Dec 31–Jan 2). No preheat badge before that,
+         and nothing on ordinary days. Tapping it reopens the
+         blessing poster with that day's sticker. */
       var badgeHit = null;
       function festivalBadgeInfo(now) {
-        now = now || new Date();
-        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        var best = null;
-        STICKERS.forEach(function (st) {
-          if (st.group !== "节日") return;
-          for (var y = now.getFullYear() - 1; y <= now.getFullYear() + 1; y++) {
-            var dt = stickerDateThisYear(st, y);
-            if (!dt) continue;
-            var diff = Math.round((new Date(dt.getFullYear(), dt.getMonth(),
-              dt.getDate()) - today) / 86400000);
-            if (diff < -2 || diff > 5) continue;
-            if (!best || Math.abs(diff) < Math.abs(best.diff) ||
-                (Math.abs(diff) === Math.abs(best.diff) && diff > best.diff)) {
-              best = { st: st, date: dt, diff: diff };
-            }
-          }
-        });
-        return best;
+        return blessingToday(now);
       }
       function renderFestivalBadge() {
         var badge = $("festivalBadge");
